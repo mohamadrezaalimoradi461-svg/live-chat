@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💬 چت زنده</title>
+    <link rel="stylesheet" href="https://cdn.arnvancloud.com/fonts/shabnam.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #4caf50;
+            --danger: #f44336;
+            --dark: #2d3748;
+            --light: #f7fafc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Shabnam', sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 90vh;
+            background: white;
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* سایدبار */
+        .sidebar {
+            width: 350px;
+            background: var(--dark);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header {
+            padding: 25px;
+            background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header h2 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .groups-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .group-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .group-item:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(5px);
+        }
+
+        .group-item.active {
+            background: var(--primary);
+        }
+
+        .group-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 12px;
+        }
+
+        .online-indicator {
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        /* ناحیه چت اصلی */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--light);
+        }
+
+        .chat-header {
+            padding: 20px 25px;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .online-count {
+            background: var(--primary);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .logout-btn {
+            background: none;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 8px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Shabnam';
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .logout-btn:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .messages-area {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" opacity="0.05"><path d="M50,0 Q75,25 50,50 Q25,75 0,50 Q25,25 50,0Z"/></svg>');
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 20px;
+            animation: messageIn 0.3s ease;
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.own {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 10px;
+            flex-shrink: 0;
+            color: white;
+            font-weight: bold;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .message.own .message-content {
+            background: var(--primary);
+            color: white;
+            border-radius: 20px 20px 5px 20px;
+        }
+
+        .message.other .message-content {
+            background: white;
+            border-radius: 20px 20px 20px 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message-sender {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+
+        .message.own .message-sender {
+            color: rgba(255,255,255,0.9);
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            text-align: left;
+            margin-top: 5px;
+            opacity: 0.7;
+        }
+
+        .message.own .message-time {
+            text-align: right;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            background: white;
+            border-radius: 20px;
+            width: fit-content;
+            margin: 10px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+            margin-right: 10px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+
+        .message-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--light);
+            border-radius: 25px;
+            padding: 10px 20px;
+        }
+
+        .message-input {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 12px 0;
+            font-family: 'Shabnam';
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            background: var(--secondary);
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 300px;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- سایدبار -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fab fa-telegram"></i> چت زنده</h2>
+                <div class="user-info" id="userInfo">
+                    <div class="user-avatar" id="userAvatar">?</div>
+                    <div>
+                        <div id="userName">کاربر</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;" id="userRole">عادی</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="padding: 0 15px 10px;">
+                <i class="fas fa-users"></i> گروه‌ها
+            </div>
+
+            <div class="groups-list" id="groupsList">
+                <div class="group-item active" data-group="1">
+                    <div class="group-icon"><i class="fas fa-bolt"></i></div>
+                    <div>
+                        <div>مهندسی برق</div>
+                        <div style="font-size: 0.8rem; opacity: 0.7;">۵ عضو</div>
+                    </div>
+                </div>
+                <div class="group-item" data-group="2">
+                    <div class="group-icon"><i class="fas fa-heartbeat"></i></div>
+                    <div>
+                        <div>مهندسی پزشکی</div>
+                        <div style="font-size: 0.8rem; opacity: 0.7;">۳ عضو</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ناحیه چت -->
+        <div class="chat-main">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <h3 id="currentGroup">مهندسی برق</h3>
+                    <span class="online-count" id="onlineCount">۰ آنلاین</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </button>
+            </div>
+
+            <div class="messages-area" id="messagesArea">
+                <!-- پیام‌ها اینجا می‌آیند -->
+            </div>
+
+            <div class="message-input-area">
+                <div class="input-container">
+                    <input type="text" class="message-input" id="messageInput" placeholder="پیام خود را بنویسید..." onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const API_URL = window.location.hostname === 'localhost' 
+            ? 'http://localhost:3000/api' 
+            : 'http://' + window.location.hostname + ':3000/api';
+        
+        let currentUser = null;
+        let currentGroup = 1;
+        let socket = null;
+        let typingTimeout = null;
+
+        // بارگذاری اطلاعات کاربر
+        document.addEventListener('DOMContentLoaded', () => {
+            const userStr = localStorage.getItem('chatUser');
+            const token = localStorage.getItem('chatToken');
+            
+            if (!userStr || !token) {
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            currentUser = JSON.parse(userStr);
+            document.getElementById('userName').textContent = currentUser.username;
+            document.getElementById('userAvatar').textContent = currentUser.username.charAt(0);
+            document.getElementById('userRole').textContent = 
+                currentUser.role === 'super_admin' ? 'مدیر کل' : 
+                currentUser.role === 'admin' ? 'مدیر گروه' : 'کاربر';
+            
+            connectWebSocket();
+            loadGroups();
+            loadMessages(currentGroup);
+        });
+
+        // اتصال WebSocket
+        function connectWebSocket() {
+            const socketUrl = window.location.hostname === 'localhost' 
+                ? 'http://localhost:3000' 
+                : 'http://' + window.location.hostname + ':3000';
+            
+            socket = io(socketUrl);
+            
+            socket.on('connect', () => {
+                console.log('✅ متصل به سرور');
+                socket.emit('user_login', currentUser.id);
+                socket.emit('join_group', currentGroup);
+            });
+            
+            socket.on('new_message', (message) => {
+                if (message.group_id == currentGroup) {
+                    displayMessage(message);
+                }
+            });
+            
+            socket.on('users_online', (users) => {
+                document.getElementById('onlineCount').textContent = users.length + ' آنلاین';
+            });
+            
+            socket.on('user_typing', (data) => {
+                showTypingIndicator(data.username);
+            });
+        }
+
+        // بارگذاری گروه‌ها
+        function loadGroups() {
+            fetch(`${API_URL}/groups`)
+                .then(res => res.json())
+                .then(groups => {
+                    const groupsList = document.getElementById('groupsList');
+                    groupsList.innerHTML = groups.map(group => `
+                        <div class="group-item ${group.id == currentGroup ? 'active' : ''}" 
+                             onclick="switchGroup(${group.id}, '${group.name}')">
+                            <div class="group-icon">
+                                <i class="fas ${group.id == 1 ? 'fa-bolt' : 'fa-heartbeat'}"></i>
+                            </div>
+                            <div>
+                                <div>${group.name}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        // تغییر گروه
+        function switchGroup(groupId, groupName) {
+            if (socket) {
+                socket.emit('leave_group', currentGroup);
+                socket.emit('join_group', groupId);
+            }
+            
+            currentGroup = groupId;
+            document.getElementById('currentGroup').textContent = groupName;
+            document.querySelectorAll('.group-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.group == groupId) {
+                    item.classList.add('active');
+                }
+            });
+            
+            loadMessages(groupId);
+        }
+
+        // بارگذاری پیام‌ها
+        function loadMessages(groupId) {
+            fetch(`${API_URL}/messages/${groupId}`)
+                .then(res => res.json())
+                .then(messages => {
+                    const messagesArea = document.getElementById('messagesArea');
+                    messagesArea.innerHTML = '';
+                    messages.forEach(msg => displayMessage(msg, false));
+                    messagesArea.scrollTop = messagesArea.scrollHeight;
+                });
+        }
+
+        // نمایش پیام
+        function displayMessage(msg, scroll = true) {
+            const messagesArea = document.getElementById('messagesArea');
+            const isOwn = msg.user_id == currentUser.id;
+            
+            const messageEl = document.createElement('div');
+            messageEl.className = `message ${isOwn ? 'own' : 'other'}`;
+            messageEl.innerHTML = `
+                <div class="message-avatar">${msg.username.charAt(0)}</div>
+                <div class="message-content">
+                    ${!isOwn ? `<div class="message-sender">${msg.username}</div>` : ''}
+                    <div>${msg.message}</div>
+                    <div class="message-time">
+                        ${new Date(msg.created_at).toLocaleTimeString('fa-IR')}
+                    </div>
+                </div>
+            `;
+            
+            messagesArea.appendChild(messageEl);
+            if (scroll) {
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+            }
+        }
+
+        // ارسال پیام
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message || !socket) return;
+            
+            socket.emit('send_message', {
+                userId: currentUser.id,
+                groupId: currentGroup,
+                message: message
+            });
+            
+            input.value = '';
+        }
+
+        // نمایش تایپ کردن
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            } else {
+                if (socket) {
+                    socket.emit('typing', {
+                        userId: currentUser.id,
+                        username: currentUser.username,
+                        groupId: currentGroup
+                    });
+                }
+            }
+        }
+
+        function showTypingIndicator(username) {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+            
+            const div = document.createElement('div');
+            div.id = 'typingIndicator';
+            div.className = 'typing-indicator';
+            div.innerHTML = `
+                <span>${username}</span>
+                <span>در حال تایپ</span>
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            
+            document.getElementById('messagesArea').appendChild(div);
+            
+            if (typingTimeout) clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                if (div.parentNode) div.remove();
+            }, 3000);
+        }
+
+        function logout() {
+            localStorage.removeItem('chatToken');
+            localStorage.removeItem('chatUser');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

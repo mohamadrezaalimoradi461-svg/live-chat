@@ -1,0 +1,270 @@
+const express = require('express');
+const mysql = require('mysql2');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const cors = require('cors');
+const http = require('http');
+const { Server } = require('socket.io');
+require('dotenv').config();
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"]
+    }
+});
+
+app.use(cors());
+app.use(express.json());
+
+// اتصال به MySQL
+const db = mysql.createConnection({
+    host: process.env.DB_HO
+
+db.connect(err => {
+    if (err) {
+        console.error('❌ خطا در اتصال به دیتابیس:', err);
+        process.exit(1);
+    } else {
+        console.log('✅ متصل به دیتابیس');
+        createTables();
+    }
+});
+
+// ایجاد جداول
+function createTables() {
+    const usersTable = `
+        CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            username VARCHAR(50) UNIQUE NOT NULL,
+            password VARCHAR(255),
+            temp_code VARCHAR(10),
+            role ENUM('user', 'admin', 'super_admin') DEFAULT 'user',
+            has_password BOOLEAN DEFAULT FALSE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `;
+    
+    const groupsTable = `
+        CREATE TABLE IF NOT EXISTS groups (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `;
+    
+    const userGroupsTable = `
+        CREATE TABLE IF NOT EXISTS user_groups (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT,
+            group_id INT,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+            UNIQUE KEY unique_user_group (user_id, group_id)
+        )
+    `;
+    
+    const messagesTable = `
+        CREATE TABLE IF NOT EXISTS messages (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT,
+            group_id INT,
+            message TEXT,
+            message_type ENUM('text', 'image', 'file') DEFAULT 'text',
+            is_edited BOOLEAN DEFAULT FALSE,
+            is_deleted BOOLEAN DEFAULT FALSE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+        )
+    `;
+    
+    const logsTable = `
+        CREATE TABLE IF NOT EXISTS logs (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT,
+            action VARCHAR(50),
+            ip_address VARCHAR(45),
+            details TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    `;
+
+    db.query(usersTable);
+    db.query(groupsTable);
+    db.query(userGroupsTable);
+    db.query(messagesTable);
+    db.query(logsTable);
+    
+    // اضافه کردن کاربرهای پیش‌فرض
+    const defaultUsers = ['Narges', 'Toba', 'Setayesh', 'Amin', 'Yasin', 'Alireza'];
+    defaultUsers.forEach(username => {
+        db.query('INSERT IGNORE INTO users (username) VALUES (?)', [username]);
+    });
+    
+    // اضافه کردن سوپر ادمین (رمز: 123456)
+    const adminHash = bcrypt.hashSync('123456', 10);
+    db.query(
+        'INSERT IGNORE INTO users (username, password, role, has_password) VALUES (?, ?, ?, ?)',
+        ['admin', adminHash, 'super_admin', true]
+    );
+    
+    // اضافه کردن گروه‌ها
+    const groups = ['مهندسی برق', 'مهندسی پزشکی'];
+    groups.forEach(group => {
+        db.query('INSERT IGNORE INTO groups (name) VALUES (?)', [group]);
+    });
+
+    console.log('✅ جداول ایجاد شدند');
+}
+
+// WebSocket
+const onlineUsers = new Map();
+
+io.on('connection', (socket) => {
+    console.log('🟢 کاربر متصل شد:', socket.id);
+
+    socket.on('user_login', (userId) => {
+        onlineUsers.set(userId, socket.id);
+        socket.userId = userId;
+        io.emit('users_online', Array.from(onlineUsers.keys()));
+    });
+
+    socket.on('send_message', async (data) => {
+        const { userId, groupId, message, messageType = 'text' } = data;
+        
+        db.query(
+            'INSERT INTO messages (user_id, group_id, message, message_type) VALUES (?, ?, ?, ?)',
+            [userId, groupId, message, messageType],
+            (err, result) => {
+                if (err) return;
+                
+                db.query(
+                    `SELECT m.*, u.username 
+                     FROM messages m
+                     JOIN users u ON m.user_id = u.id
+                     WHERE m.id = ?`,
+                    [result.insertId],
+                    (err, rows) => {
+                        if (!err && rows.length > 0) {
+                            io.to(`group_${groupId}`).emit('new_message', rows[0]);
+                        }
+                    }
+                );
+            }
+        );
+    });
+
+    socket.on('join_group', (groupId) => {
+        socket.join(`group_${groupId}`);
+    });
+
+    socket.on('disconnect', () => {
+        if (socket.userId) {
+            onlineUsers.delete(socket.userId);
+            io.emit('users_online', Array.from(onlineUsers.keys()));
+        }
+    });
+});
+
+// API: لاگین
+app.post('/api/login', (req, res) => {
+    const { username, password } = req.body;
+    
+    db.query(
+        'SELECT * FROM users WHERE username = ? AND has_password = TRUE',
+        [username],
+        (err, results) => {
+            if (err || results.length === 0) {
+                return res.status(401).json({ error: 'کاربر یافت نشد' });
+            }
+            
+            const user = results[0];
+            bcrypt.compare(password, user.password, (err, match) => {
+                if (!match) {
+                    return res.status(401).json({ error: 'رمز اشتباه است' });
+                }
+                
+                const token = jwt.sign(
+                    { id: user.id, username: user.username, role: user.role },
+                    process.env.JWT_SECRET,
+                    { expiresIn: '24h' }
+                );
+                
+                res.json({ 
+                    message: 'ورود موفق', 
+                    token,
+                    user: { 
+                        id: user.id,
+                        username: user.username, 
+                        role: user.role 
+                    }
+                });
+            });
+        }
+    );
+});
+
+// API: تخصیص کد موقت
+app.post('/api/assign-code', (req, res) => {
+    const { username } = req.body;
+    const tempCode = Math.floor(1000 + Math.random() * 9000).toString();
+    
+    db.query(
+        'UPDATE users SET temp_code = ? WHERE username = ? AND has_password = FALSE',
+        [tempCode, username],
+        (err, result) => {
+            if (err || result.affectedRows === 0) {
+                return res.status(404).json({ error: 'کاربر یافت نشد' });
+            }
+            res.json({ message: 'کد موقت صادر شد', tempCode });
+        }
+    );
+});
+
+// API: لیست کاربران
+app.get('/api/users', (req, res) => {
+    db.query(
+        'SELECT id, username, role, has_password, temp_code, created_at FROM users',
+        (err, results) => {
+            if (err) return res.status(500).json({ error: 'خطای سرور' });
+            res.json(results);
+        }
+    );
+});
+
+// API: لیست گروه‌ها
+app.get('/api/groups', (req, res) => {
+    db.query('SELECT * FROM groups', (err, results) => {
+        if (err) return res.status(500).json({ error: 'خطای سرور' });
+        res.json(results);
+    });
+});
+
+// API: پیام‌های گروه
+app.get('/api/messages/:groupId', (req, res) => {
+    const groupId = req.params.groupId;
+    
+    db.query(
+        `SELECT m.*, u.username 
+         FROM messages m
+         JOIN users u ON m.user_id = u.id
+         WHERE m.group_id = ? AND m.is_deleted = FALSE
+         ORDER BY m.created_at ASC
+         LIMIT 100`,
+        [groupId],
+        (err, results) => {
+            if (err) return res.status(500).json({ error: 'خطای سرور' });
+            res.json(results);
+        }
+    );
+});
+
+// راه‌اندازی سرور
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+    console.log(`✅ سرور روی پورت ${PORT} در حال اجراست`);
+});

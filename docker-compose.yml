@@ -1,0 +1,55 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: live-chat-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass123
+      MYSQL_DATABASE: chatdb
+      MYSQL_USER: chatuser
+      MYSQL_PASSWORD: chatpass123
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - chat-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 5
+
+  api:
+    build: ./backend
+    container_name: live-chat-api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      - DB_HOST=mysql
+      - DB_USER=chatuser
+      - DB_PASS=chatpass123
+      - DB_NAME=chatdb
+      - PORT=3000
+      - JWT_SECRET=your-super-secret-key-123456
+    ports:
+      - "3000:3000"
+    networks:
+      - chat-network
+
+  web:
+    build: .
+    container_name: live-chat-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - chat-network
+
+networks:
+  chat-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
