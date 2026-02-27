@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>تست گروه‌ها</title>
+</head>
+<body>
+    <h1>تست گروه‌های کاربر</h1>
+    <div id="result"></div>
+    <script>
+        const token = localStorage.getItem('chatToken');
+        const user = JSON.parse(localStorage.getItem('chatUser'));
+        
+        document.getElementById('result').innerHTML = `
+            <p>کاربر: ${user.username}</p>
+            <p>توکن: ${token ? 'دارد' : 'ندارد'}</p>
+            <p>گروه‌های کاربر از localStorage: ${user.groups}</p>
+        `;
+        
+        fetch('/api/groups', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(res => res.json())
+        .then(groups => {
+            document.getElementById('result').innerHTML += `
+                <p>✅ گروه‌ها از سرور:</p>
+                <pre>${JSON.stringify(groups, null, 2)}</pre>
+            `;
+        })
+        .catch(err => {
+            document.getElementById('result').innerHTML += `
+                <p>❌ خطا: ${err.message}</p>
+            `;
+        });
+    </script>
+</body>
+</html>

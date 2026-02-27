@@ -1,0 +1,142 @@
+const express = require('express');
+const router = express.Router();
+const { authenticateToken } = require('../middleware/auth');
+const { query } = require('../config/db');
+const { hashPassword } = require('../utils/bcrypt');
+const userModel = require('../models/user');
+
+// ================ دریافت لیست کاربران ================
+router.get('/', authenticateToken, async (req, res) => {
+  if (req.user.role !== 'super_admin' && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'دسترسی غیرمجاز' });
+  }
+  
+  try {
+    let users;
+    if (req.user.role === 'super_admin') {
+      users = await query('SELECT id, username, role, must_change_password FROM users');
+    } else {
+      users = await query('SELECT id, username, role, must_change_password FROM users WHERE role = "user"');
+    }
+    res.json(users);
+  } catch (err) {
+    console.error('❌ خطا در دریافت کاربران:', err);
+    res.status(500).json({ error: 'خطای سرور' });
+  }
+});
+
+// ================ ساخت کاربر جدید ================
+router.post('/', authenticateToken, async (req, res) => {
+  if (req.user.role !== 'super_admin' && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'دسترسی غیرمجاز' });
+  }
+  
+  const { username, password, role, groups } = req.body;
+  
+  if (!username || !password) {
+    return res.status(400).json({ error: 'نام کاربری و رمز عبور الزامی است' });
+  }
+  
+  try {
+    const existing = await query('SELECT id FROM users WHERE username = ?', [username]);
+    if (existing.length > 0) {
+      return res.status(400).json({ error: 'این نام کاربری قبلاً ثبت شده است' });
+    }
+    
+    let finalRole = role || 'user';
+    
+    if (req.user.role === 'admin' && finalRole !== 'user') {
+      return res.status(403).json({ error: 'ادمین فقط می‌تواند کاربر عادی بسازد' });
+    }
+    
+    const hashedPassword = await hashPassword(password);
+    
+    const result = await query(
+      'INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
+      [username, hashedPassword, finalRole]
+    );
+    
+    const userId = result.insertId;
+    
+    if (groups && groups.length > 0) {
+      for (const groupId of groups) {
+        await query(
+          'INSERT INTO group_members (user_id, group_id) VALUES (?, ?)',
+          [userId, groupId]
+        );
+      }
+    }
+    
+    res.json({ 
+      success: true, 
+      message: '✅ کاربر با موفقیت ساخته شد',
+      user: { id: userId, username, role: finalRole }
+    });
+    
+  } catch (err) {
+    console.error('❌ خطا در ساخت کاربر:', err);
+    res.status(500).json({ error: 'خطای سرور' });
+  }
+});
+
+// ================ صدور رمز موقت ================
+router.post('/:userId/temp-password', authenticateToken, async (req, res) => {
+  if (req.user.role !== 'super_admin' && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'دسترسی غیرمجاز' });
+  }
+  
+  try {
+    const targetUser = await query('SELECT role FROM users WHERE id = ?', [req.params.userId]);
+    
+    if (targetUser.length === 0) {
+      return res.status(404).json({ error: 'کاربر یافت نشد' });
+    }
+    
+    if (req.user.role === 'admin' && targetUser[0].role !== 'user') {
+      return res.status(403).json({ error: 'ادمین فقط می‌تواند برای کاربران عادی رمز موقت صادر کند' });
+    }
+    
+    const tempPassword = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    const { expiresAt } = await userModel.setTempPassword(req.params.userId, tempPassword);
+    
+    res.json({
+      success: true,
+      tempPassword,
+      expiresAt,
+      message: '✅ رمز موقت صادر شد'
+    });
+    
+  } catch (err) {
+    console.error('❌ خطا در صدور رمز موقت:', err);
+    res.status(500).json({ error: 'خطای سرور' });
+  }
+});
+
+// ================ دریافت گروه‌های یک کاربر ================
+router.get('/:userId/groups', authenticateToken, async (req, res) => {
+  try {
+    const groups = await userModel.getUserGroupsWithNames(req.params.userId);
+    res.json(groups);
+  } catch (err) {
+    console.error('❌ خطا در دریافت گروه‌های کاربر:', err);
+    res.status(500).json({ error: 'خطای سرور' });
+  }
+});
+
+// ================ حذف کاربر ================
+router.delete('/:userId', authenticateToken, async (req, res) => {
+  if (req.user.role !== 'super_admin') {
+    return res.status(403).json({ error: 'فقط سوپر ادمین می‌تواند کاربر را حذف کند' });
+  }
+  
+  try {
+    await query('DELETE FROM users WHERE id = ?', [req.params.userId]);
+    res.json({ success: true, message: '✅ کاربر حذف شد' });
+  } catch (err) {
+    console.error('❌ خطا در حذف کاربر:', err);
+    res.status(500).json({ error: 'خطای سرور' });
+  }
+});
+
+module.exports = router;

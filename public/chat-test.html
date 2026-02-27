@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>تست chat</title>
+</head>
+<body>
+    <h1>تست chat</h1>
+    <div id="status">در حال بررسی...</div>
+    <script>
+        console.log('1️⃣ شروع تست');
+        
+        const userStr = localStorage.getItem('chatUser');
+        const token = localStorage.getItem('chatToken');
+        
+        document.getElementById('status').innerHTML = `
+            userStr: ${userStr ? 'دارد' : 'ندارد'}<br>
+            token: ${token ? 'دارد' : 'ندارد'}<br>
+            user: ${userStr}
+        `;
+        
+        if (!userStr || !token) {
+            console.log('2️⃣ اطلاعات نیست، میرم به index');
+            // window.location.href = 'index.html';
+        } else {
+            console.log('2️⃣ اطلاعات هست');
+            try {
+                const user = JSON.parse(userStr);
+                console.log('3️⃣ user:', user);
+                
+                if (user.role === 'super_admin' || user.role === 'admin') {
+                    console.log('4️⃣ ادمین');
+                    // window.location.href = 'admin.html';
+                } else {
+                    console.log('4️⃣ کاربر عادی');
+                }
+                
+                // تست API
+                fetch('/api/groups', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                })
+                .then(res => {
+                    console.log('5️⃣ پاسخ API:', res.status);
+                    return res.json();
+                })
+                .then(data => {
+                    console.log('6️⃣ داده:', data);
+                    document.getElementById('status').innerHTML += '<br>✅ API کار کرد';
+                })
+                .catch(err => {
+                    console.error('❌ خطا:', err);
+                });
+                
+            } catch(e) {
+                console.error('خطا:', e);
+            }
+        }
+        
+        // چک رفرش
+        let counter = 0;
+        setInterval(() => {
+            counter++;
+            console.log('⏱️ هنوز زنده ام:', counter);
+            if (counter > 10) {
+                console.log('✅ ۱۰ ثانیه گذشت، رفرشی نیست');
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

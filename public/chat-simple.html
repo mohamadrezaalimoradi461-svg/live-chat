@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>تست ساده</title>
+</head>
+<body>
+    <h1>تست ساده chat.html</h1>
+    <div id="info"></div>
+    <script>
+        console.log('✅ تست ساده لود شد');
+        document.getElementById('info').innerHTML = 'localStorage: ' + localStorage.getItem('chatUser');
+        
+        // اگه بعد ۵ ثانیه رفرش نشد، یعنی مشکل از کدهای پیچیده‌ست
+        setTimeout(() => {
+            console.log('⏱️ ۵ ثانیه گذشت و هنوز اینجام');
+        }, 5000);
+    </script>
+</body>
+</html>

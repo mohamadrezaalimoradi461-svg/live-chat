@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت | چت زنده</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Vazir, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            color: #333;
+        }
+        .header h1 i { color: #667eea; }
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .logout-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: Vazir;
+            margin-left: 10px;
+        }
+        .super-link {
+            background: #2c3e50;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            text-decoration: none;
+            margin-left: 10px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: Vazir;
+        }
+        .btn:hover { opacity: 0.9; }
+        .add-user-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: Vazir;
+            margin-left: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            text-align: right;
+            padding: 10px;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 2px solid #eee;
+        }
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .role-badge {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            background: #95a5a6;
+            color: white;
+        }
+        .role-super { background: #2c3e50; }
+        .role-admin { background: #667eea; }
+        .group-tag {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            display: inline-block;
+            margin: 2px;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            margin: 0 5px;
+            font-size: 1rem;
+        }
+        .action-btn.delete { color: #f44336; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center; justify-content: center;
+            z-index: 1000;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: bold;
+        }
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: Vazir;
+        }
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 10px 0;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .save-btn {
+            flex: 1;
+            padding: 10px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .cancel-btn {
+            flex: 1;
+            padding: 10px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="display: flex; align-items: center;">
+                <h1><i class="fas fa-shield-alt"></i> پنل مدیریت</h1>
+                <a href="super-admin.html" class="super-link" id="superAdminLink" style="display: none;">
+                    <i class="fas fa-crown"></i> پنل سوپر ادمین
+                </a>
+            </div>
+            <div>
+                <span class="badge" id="userBadge">ادمین</span>
+                <button class="logout-btn" onclick="logout()">خروج</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>مدیریت کاربران</h2>
+                <button class="add-user-btn" onclick="showAddUserModal()">+ کاربر جدید</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>کاربر</th>
+                        <th>نقش</th>
+                        <th>گروه‌ها</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable">
+                    <tr>
+                        <td colspan="4" class="loading">در حال بارگذاری...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- مودال ساخت کاربر جدید -->
+    <div class="modal" id="addUserModal">
+        <div class="modal-content">
+            <h3>ساخت کاربر جدید</h3>
+            <div class="form-group">
+                <label>نام کاربری</label>
+                <input type="text" id="newUsername" class="form-control" placeholder="مثال: ahmad">
+            </div>
+            <div class="form-group">
+                <label>رمز عبور</label>
+                <input type="text" id="newPassword" class="form-control" value="123456">
+            </div>
+            <div class="form-group">
+                <label>نقش</label>
+                <select id="newRole" class="form-control">
+                    <option value="user">کاربر عادی</option>
+                    <option value="admin">ادمین</option>
+                    <option value="super_admin">سوپر ادمین</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>گروه‌ها</label>
+                <div class="checkbox-group" id="groupCheckboxes">
+                    <!-- چک‌باکس‌ها با JS پر میشن -->
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="save-btn" onclick="createUser()">ساخت کاربر</button>
+                <button class="cancel-btn" onclick="closeAddUserModal()">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        let currentUser = null;
+        let allGroups = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const userStr = localStorage.getItem('chatUser');
+            const token = localStorage.getItem('chatToken');
+            
+            if (!userStr || !token) {
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            currentUser = JSON.parse(userStr);
+            document.getElementById('userBadge').textContent = 
+                currentUser.role === 'super_admin' ? 'سوپر ادمین' : 'ادمین';
+            
+            // فقط سوپر ادمین لینک پنل سوپر ادمین رو می‌بینه
+            if (currentUser.role === 'super_admin') {
+                document.getElementById('superAdminLink').style.display = 'inline-block';
+            }
+            
+            loadUsers();
+            loadGroups();
+        });
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/users', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
+                });
+                const users = await res.json();
+                
+                const tbody = document.getElementById('usersTable');
+                tbody.innerHTML = '';
+                
+                for (const u of users) {
+                    // دریافت گروه‌های هر کاربر
+                    const groupsRes = await fetch(`/api/users/${u.id}/groups`, {
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
+                    });
+                    const groups = await groupsRes.json();
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>
+                            <div class="user-info">
+                                <div class="user-avatar">${u.username[0].toUpperCase()}</div>
+                                <div>${u.username}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="role-badge ${u.role === 'super_admin' ? 'role-super' : u.role === 'admin' ? 'role-admin' : ''}">
+                                ${u.role === 'super_admin' ? 'سوپر ادمین' : u.role === 'admin' ? 'ادمین' : 'کاربر'}
+                            </span>
+                        </td>
+                        <td>
+                            ${groups.map(g => `<span class="group-tag">${g.name}</span>`).join(' ') || '—'}
+                        </td>
+                        <td>
+                            ${currentUser.role === 'super_admin' && u.id !== currentUser.id ? `
+                                <button class="action-btn delete" onclick="deleteUser(${u.id})">
+                                    <i class="fas fa-trash"></i> حذف
+                                </button>
+                            ` : ''}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                }
+            } catch (err) {
+                console.error('❌ خطا در loadUsers:', err);
+                document.getElementById('usersTable').innerHTML = 
+                    '<tr><td colspan="4" style="color: #f44336;">خطا در بارگذاری</td></tr>';
+            }
+        }
+
+        async function loadGroups() {
+            try {
+                const res = await fetch('/api/groups', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
+                });
+                allGroups = await res.json();
+                console.log('✅ گروه‌ها:', allGroups);
+            } catch (err) {
+                console.error('❌ خطا در loadGroups:', err);
+            }
+        }
+
+        async function showAddUserModal() {
+            try {
+                const container = document.getElementById('groupCheckboxes');
+                container.innerHTML = allGroups.map(g => `
+                    <div class="checkbox-item">
+                        <input type="checkbox" value="${g.id}" id="group_${g.id}">
+                        <label for="group_${g.id}">${g.name}</label>
+                    </div>
+                `).join('');
+                
+                const roleSelect = document.getElementById('newRole');
+                
+                // اگر کاربر فعلی ادمین باشه:
+                if (currentUser.role === 'admin') {
+                    roleSelect.value = 'user';  // فقط کاربر عادی
+                    roleSelect.disabled = true; // غیرفعال کردن انتخاب
+                } else {
+                    roleSelect.disabled = false; // سوپر ادمین می‌تونه هر نقشی بده
+                }
+                
+                document.getElementById('addUserModal').classList.add('show');
+            } catch (err) {
+                console.error('❌ خطا در showAddUserModal:', err);
+            }
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('addUserModal').classList.remove('show');
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newPassword').value = '123456';
+            document.getElementById('newRole').disabled = false;
+        }
+
+        async function createUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value.trim();
+            const role = document.getElementById('newRole').value;
+            
+            const selectedGroups = [];
+            document.querySelectorAll('#groupCheckboxes input:checked').forEach(cb => {
+                selectedGroups.push(parseInt(cb.value));
+            });
+            
+            console.log('📝 گروه‌های انتخاب شده:', selectedGroups);
+            
+            if (!username || !password) {
+                alert('❌ نام کاربری و رمز عبور الزامی است');
+                return;
+            }
+            
+            // اگه کاربر ادمینه و می‌خواد نقش غیر از user بده، جلوشو می‌گیریم
+            if (currentUser.role === 'admin' && role !== 'user') {
+                alert('❌ شما فقط می‌توانید کاربر عادی بسازید');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('chatToken')}`
+                    },
+                    body: JSON.stringify({ 
+                        username, 
+                        password, 
+                        role, 
+                        groups: selectedGroups 
+                    })
+                });
+                
+                const data = await res.json();
+                console.log('📨 پاسخ سرور:', data);
+                
+                if (res.ok) {
+                    alert('✅ ' + data.message);
+                    closeAddUserModal();
+                    loadUsers(); // رفرش لیست کاربران
+                } else {
+                    alert('❌ ' + (data.error || 'خطا در ساخت کاربر'));
+                }
+            } catch (err) {
+                console.error('❌ خطا در fetch:', err);
+                alert('❌ خطا در ارتباط با سرور');
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('آیا از حذف این کاربر اطمینان دارید؟')) return;
+            
+            try {
+                const res = await fetch(`/api/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 
+                        'Authorization': `Bearer ${localStorage.getItem('chatToken')}` 
+                    }
+                });
+                
+                if (res.ok) {
+                    alert('✅ کاربر حذف شد');
+                    loadUsers();
+                } else {
+                    const data = await res.json();
+                    alert('❌ ' + (data.error || 'خطا در حذف کاربر'));
+                }
+            } catch (err) {
+                console.error('❌ خطا در deleteUser:', err);
+                alert('❌ خطا در ارتباط با سرور');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('chatToken');
+            localStorage.removeItem('chatUser');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

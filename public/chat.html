@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💬 چت زنده</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Vazir, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 90vh;
+            background: white;
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+        }
+        .sidebar {
+            width: 300px;
+            background: #2d3748;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-header {
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .groups-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .group-item {
+            padding: 12px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.05);
+        }
+        .group-item:hover { background: rgba(255,255,255,0.1); }
+        .group-item.active { background: #667eea; }
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f7fafc;
+        }
+        .chat-header {
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .online-count {
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin-right: 10px;
+        }
+        .logout-btn {
+            background: none;
+            border: 1px solid #f44336;
+            color: #f44336;
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: Vazir;
+        }
+        .logout-btn:hover { background: #f44336; color: white; }
+        .messages-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .message {
+            display: flex;
+            margin-bottom: 15px;
+        }
+        .message.own { flex-direction: row-reverse; }
+        .message-avatar {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 8px;
+            color: white;
+            font-weight: bold;
+        }
+        .message-content {
+            max-width: 60%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .message.own .message-content {
+            background: #667eea;
+            color: white;
+        }
+        .message-sender {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 3px;
+            color: #667eea;
+        }
+        .message.own .message-sender { color: rgba(255,255,255,0.9); }
+        .message-time {
+            font-size: 0.7rem;
+            text-align: left;
+            margin-top: 3px;
+            opacity: 0.7;
+        }
+        .sticker-message { font-size: 3rem; text-align: center; }
+        .input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f7fafc;
+            border-radius: 25px;
+            padding: 5px 15px;
+        }
+        .message-input {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 10px 0;
+            font-family: Vazir;
+            outline: none;
+        }
+        .send-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .send-btn:hover { transform: scale(1.1); }
+        .emoji-btn, .sticker-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            color: #666;
+        }
+        .emoji-btn:hover, .sticker-btn:hover { background: #e0e0e0; }
+        .sticker-panel, .emoji-panel {
+            position: absolute;
+            bottom: 80px;
+            right: 320px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            padding: 10px;
+            width: 250px;
+            display: none;
+            z-index: 1000;
+        }
+        .emoji-panel { right: 20px; }
+        .sticker-panel.show, .emoji-panel.show { display: block; }
+        .sticker-grid, .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .emoji-grid { grid-template-columns: repeat(5, 1fr); }
+        .sticker-item, .emoji-item {
+            padding: 5px;
+            text-align: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        .sticker-item:hover, .emoji-item:hover { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fab fa-telegram"></i> چت زنده</h3>
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">?</div>
+                    <div>
+                        <div id="userName">کاربر</div>
+                        <div style="font-size:0.8rem" id="userRole">عادی</div>
+                    </div>
+                </div>
+            </div>
+            <div style="padding:10px"><i class="fas fa-users"></i> گروه‌ها</div>
+            <div class="groups-list" id="groupsList"></div>
+        </div>
+
+        <div class="chat-main">
+            <div class="chat-header">
+                <div>
+                    <span id="currentGroup">انتخاب گروه</span>
+                    <span class="online-count" id="onlineCount">۰</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">خروج</button>
+            </div>
+
+            <div class="messages-area" id="messagesArea"></div>
+
+            <div class="input-area">
+                <div class="input-container">
+                    <button class="emoji-btn" onclick="toggleEmoji()">😊</button>
+                    <button class="sticker-btn" onclick="toggleSticker()">🎨</button>
+                    <input type="text" class="message-input" id="messageInput" placeholder="پیام..." onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sticker-panel" id="stickerPanel">
+        <div class="sticker-grid" id="stickerGrid"></div>
+    </div>
+
+    <div class="emoji-panel" id="emojiPanel">
+        <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const API_URL = '/api';
+        let currentUser = JSON.parse(localStorage.getItem('chatUser'));
+        let currentGroup = null;
+        let socket = null;
+
+        const stickers = ['😊', '😂', '😍', '🥰', '😎', '😢', '😭', '😡', '👍', '👎', '❤️', '💔'];
+        const emojis = ['😊', '😂', '😍', '🥰', '😎', '😢', '😭', '😡', '👍', '👎', '❤️', '💔', '🔥', '✨', '⭐'];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!currentUser) window.location.href = 'index.html';
+            
+            document.getElementById('userName').textContent = currentUser.username;
+            document.getElementById('userAvatar').textContent = currentUser.username[0].toUpperCase();
+            document.getElementById('userRole').textContent = 
+                currentUser.role === 'super_admin' ? 'مدیرکل' : 
+                currentUser.role === 'admin' ? 'ادمین' : 'کاربر';
+            
+            connectSocket();
+            loadGroups();
+            loadStickers();
+            loadEmojis();
+        });
+
+        function connectSocket() {
+            socket = io();
+            
+            socket.on('connect', () => {
+                console.log('✅ متصل شد، userId:', currentUser.id);
+                socket.emit('user_login', currentUser.id);
+            });
+            
+            socket.on('new_message', (msg) => {
+                if (msg.group_id == currentGroup) showMessage(msg);
+            });
+            
+            socket.on('new_sticker', (data) => {
+                if (data.group_id == currentGroup) showSticker(data);
+            });
+            
+            socket.on('users_online', (users) => {
+                document.getElementById('onlineCount').textContent = users.length + ' آنلاین';
+            });
+        }
+
+        function loadGroups() {
+            fetch('/api/groups', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
+            })
+            .then(res => res.json())
+            .then(groups => {
+                const list = document.getElementById('groupsList');
+                groups.forEach(g => {
+                    const div = document.createElement('div');
+                    div.className = 'group-item';
+                    div.textContent = g.name;
+                    div.onclick = () => joinGroup(g.id, g.name);
+                    list.appendChild(div);
+                });
+            });
+        }
+
+        function joinGroup(id, name) {
+            currentGroup = id;
+            document.getElementById('currentGroup').textContent = name;
+            document.querySelectorAll('.group-item').forEach(i => i.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (socket && socket.connected) {
+                console.log('👥 عضویت در گروه:', id, 'با userId:', currentUser.id);
+                socket.emit('join_group', id);
+            }
+            loadMessages(id);
+        }
+
+        function loadMessages(groupId) {
+            fetch(`/api/messages/${groupId}`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
+            })
+            .then(res => res.json())
+            .then(msgs => {
+                document.getElementById('messagesArea').innerHTML = '';
+                msgs.forEach(m => showMessage(m, false));
+            });
+        }
+
+        function showMessage(msg) {
+            const area = document.getElementById('messagesArea');
+            const div = document.createElement('div');
+            div.className = `message ${msg.user_id == currentUser.id ? 'own' : 'other'}`;
+            div.innerHTML = `
+                <div class="message-avatar">${msg.sender[0].toUpperCase()}</div>
+                <div class="message-content">
+                    <div class="message-sender">${msg.sender}</div>
+                    <div>${msg.message}</div>
+                    <div class="message-time">${msg.time}</div>
+                </div>
+            `;
+            area.appendChild(div);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function showSticker(data) {
+            const area = document.getElementById('messagesArea');
+            const div = document.createElement('div');
+            div.className = `message ${data.user_id == currentUser.id ? 'own' : 'other'}`;
+            div.innerHTML = `
+                <div class="message-avatar">${data.sender[0].toUpperCase()}</div>
+                <div class="message-content">
+                    <div class="message-sender">${data.sender}</div>
+                    <div class="sticker-message">${data.sticker}</div>
+                    <div class="message-time">${data.time}</div>
+                </div>
+            `;
+            area.appendChild(div);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            if (!input.value.trim() || !currentGroup) return;
+            
+            socket.emit('send_message', { text: input.value });
+            input.value = '';
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function toggleEmoji() {
+            document.getElementById('emojiPanel').classList.toggle('show');
+            document.getElementById('stickerPanel').classList.remove('show');
+        }
+
+        function toggleSticker() {
+            document.getElementById('stickerPanel').classList.toggle('show');
+            document.getElementById('emojiPanel').classList.remove('show');
+        }
+
+        function loadStickers() {
+            document.getElementById('stickerGrid').innerHTML = stickers.map(s => 
+                `<div class="sticker-item" onclick="sendSticker('${s}')">${s}</div>`
+            ).join('');
+        }
+
+        function loadEmojis() {
+            document.getElementById('emojiGrid').innerHTML = emojis.map(e => 
+                `<div class="emoji-item" onclick="insertEmoji('${e}')">${e}</div>`
+            ).join('');
+        }
+
+        function sendSticker(s) {
+            if (!currentGroup) return;
+            socket.emit('send_sticker', { sticker: s });
+            document.getElementById('stickerPanel').classList.remove('show');
+        }
+
+        function insertEmoji(e) {
+            document.getElementById('messageInput').value += e;
+            document.getElementById('emojiPanel').classList.remove('show');
+        }
+
+        function logout() {
+            localStorage.removeItem('chatToken');
+            localStorage.removeItem('chatUser');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
