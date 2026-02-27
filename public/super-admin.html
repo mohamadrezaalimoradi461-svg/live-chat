@@ -363,6 +363,11 @@
             }
             
             currentUser = JSON.parse(userStr);
+
+            if (currentUser.mustChangePassword) {
+                window.location.href = 'change-password.html';
+                return;
+            }
             
             if (currentUser.role !== 'super_admin') {
                 window.location.href = 'admin.html';

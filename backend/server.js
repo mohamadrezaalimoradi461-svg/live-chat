@@ -27,7 +27,7 @@ const usersRouter = require('./routes/users');
 const groupsRouter = require('./routes/groups');
 const messagesRouter = require('./routes/messages');
 
-app.use('/api', authRouter);
+app.use('/api/auth', authRouter);
 
 app.use('/api/users', authenticateToken, checkPasswordChange, usersRouter);
 app.use('/api/groups', authenticateToken, checkPasswordChange, groupsRouter);
