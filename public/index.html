@@ -217,7 +217,7 @@
     </div>
 
     <script>
-        const API_URL = '/api';
+        const API_URL = '/api/auth';
 
         async function handleLogin(event) {
             event.preventDefault();
@@ -252,6 +252,13 @@
                 if (response.ok) {
                     localStorage.setItem('chatToken', data.token);
                     localStorage.setItem('chatUser', JSON.stringify(data.user));
+
+                    if (data.user.mustChangePassword) {
+                        setTimeout(() => {
+                            window.location.href = 'change-password.html';
+                        }, 1000);
+                        return;
+                    }
                     
                     // هدایت بر اساس نقش کاربر
                     setTimeout(() => {

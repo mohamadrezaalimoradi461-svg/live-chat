@@ -283,7 +283,15 @@
         const emojis = ['😊', '😂', '😍', '🥰', '😎', '😢', '😭', '😡', '👍', '👎', '❤️', '💔', '🔥', '✨', '⭐'];
 
         document.addEventListener('DOMContentLoaded', () => {
-            if (!currentUser) window.location.href = 'index.html';
+            if (!currentUser) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            if (currentUser.mustChangePassword) {
+                window.location.href = 'change-password.html';
+                return;
+            }
             
             document.getElementById('userName').textContent = currentUser.username;
             document.getElementById('userAvatar').textContent = currentUser.username[0].toUpperCase();

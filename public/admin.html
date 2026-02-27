@@ -343,6 +343,12 @@
             }
             
             currentUser = JSON.parse(userStr);
+
+            if (currentUser.mustChangePassword) {
+                window.location.href = 'change-password.html';
+                return;
+            }
+
             document.getElementById('userBadge').textContent = 
                 currentUser.role === 'super_admin' ? 'سوپر ادمین' : 'ادمین';
             
