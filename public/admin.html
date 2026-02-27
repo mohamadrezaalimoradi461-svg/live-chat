@@ -92,6 +92,18 @@
             font-family: Vazir;
             margin-left: 10px;
         }
+        .btn-temp {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: Vazir;
+            font-size: 0.85rem;
+            margin-left: 5px;
+        }
+        .btn-temp:hover { background: #f57c00; }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -221,6 +233,17 @@
             padding: 50px;
             color: #666;
         }
+        .temp-password-display {
+            font-size: 2.5rem;
+            font-family: monospace;
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 20px 0;
+            letter-spacing: 5px;
+            direction: ltr;
+        }
     </style>
 </head>
 <body>
@@ -261,17 +284,13 @@
         </div>
     </div>
 
-    <!-- مودال ساخت کاربر جدید -->
+    <!-- مودال ساخت کاربر جدید (بدون رمز) -->
     <div class="modal" id="addUserModal">
         <div class="modal-content">
             <h3>ساخت کاربر جدید</h3>
             <div class="form-group">
                 <label>نام کاربری</label>
-                <input type="text" id="newUsername" class="form-control" placeholder="مثال: ahmad">
-            </div>
-            <div class="form-group">
-                <label>رمز عبور</label>
-                <input type="text" id="newPassword" class="form-control" value="123456">
+                <input type="text" id="newUsername" class="form-control" placeholder="مثال: ahmad" required>
             </div>
             <div class="form-group">
                 <label>نقش</label>
@@ -294,6 +313,21 @@
         </div>
     </div>
 
+    <!-- مودال نمایش رمز موقت -->
+    <div class="modal" id="tempPasswordModal">
+        <div class="modal-content">
+            <h3>✅ رمز موقت صادر شد</h3>
+            <div class="temp-password-display" id="tempPasswordDisplay"></div>
+            <p style="text-align: center; color: #666; margin: 10px 0;" id="tempExpiryDisplay"></p>
+            <p style="text-align: center; color: #f44336; font-size: 0.9rem;">
+                ⚠️ این رمز را به کاربر بدهید. پس از اولین ورود، باید آن را تغییر دهد.
+            </p>
+            <div class="modal-buttons">
+                <button class="save-btn" onclick="closeTempModal()">متوجه شدم</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const API_URL = '/api';
         let currentUser = null;
@@ -312,7 +346,6 @@
             document.getElementById('userBadge').textContent = 
                 currentUser.role === 'super_admin' ? 'سوپر ادمین' : 'ادمین';
             
-            // فقط سوپر ادمین لینک پنل سوپر ادمین رو می‌بینه
             if (currentUser.role === 'super_admin') {
                 document.getElementById('superAdminLink').style.display = 'inline-block';
             }
@@ -332,13 +365,29 @@
                 tbody.innerHTML = '';
                 
                 for (const u of users) {
-                    // دریافت گروه‌های هر کاربر
                     const groupsRes = await fetch(`/api/users/${u.id}/groups`, {
                         headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
                     });
                     const groups = await groupsRes.json();
                     
                     const row = document.createElement('tr');
+                    
+                    let actions = '';
+                    
+                    // دکمه صدور رمز موقت برای همه کاربران (به جز خودش)
+                    if (u.id !== currentUser.id) {
+                        actions += `<button class="btn-temp" onclick="generateTempPassword(${u.id}, '${u.username}')">
+                            <i class="fas fa-key"></i> رمز موقت
+                        </button>`;
+                    }
+                    
+                    // دکمه حذف فقط برای سوپر ادمین
+                    if (currentUser.role === 'super_admin' && u.id !== currentUser.id) {
+                        actions += `<button class="action-btn delete" onclick="deleteUser(${u.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>`;
+                    }
+                    
                     row.innerHTML = `
                         <td>
                             <div class="user-info">
@@ -354,13 +403,7 @@
                         <td>
                             ${groups.map(g => `<span class="group-tag">${g.name}</span>`).join(' ') || '—'}
                         </td>
-                        <td>
-                            ${currentUser.role === 'super_admin' && u.id !== currentUser.id ? `
-                                <button class="action-btn delete" onclick="deleteUser(${u.id})">
-                                    <i class="fas fa-trash"></i> حذف
-                                </button>
-                            ` : ''}
-                        </td>
+                        <td>${actions}</td>
                     `;
                     tbody.appendChild(row);
                 }
@@ -377,11 +420,12 @@
                     headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
                 });
                 allGroups = await res.json();
-                console.log('✅ گروه‌ها:', allGroups);
             } catch (err) {
                 console.error('❌ خطا در loadGroups:', err);
             }
         }
+
+        // ================ ساخت کاربر جدید (بدون رمز) ================
 
         async function showAddUserModal() {
             try {
@@ -395,30 +439,26 @@
                 
                 const roleSelect = document.getElementById('newRole');
                 
-                // اگر کاربر فعلی ادمین باشه:
                 if (currentUser.role === 'admin') {
-                    roleSelect.value = 'user';  // فقط کاربر عادی
-                    roleSelect.disabled = true; // غیرفعال کردن انتخاب
+                    roleSelect.value = 'user';
+                    roleSelect.disabled = true;
                 } else {
-                    roleSelect.disabled = false; // سوپر ادمین می‌تونه هر نقشی بده
+                    roleSelect.disabled = false;
                 }
                 
                 document.getElementById('addUserModal').classList.add('show');
             } catch (err) {
-                console.error('❌ خطا در showAddUserModal:', err);
+                console.error('❌ خطا:', err);
             }
         }
 
         function closeAddUserModal() {
             document.getElementById('addUserModal').classList.remove('show');
             document.getElementById('newUsername').value = '';
-            document.getElementById('newPassword').value = '123456';
-            document.getElementById('newRole').disabled = false;
         }
 
         async function createUser() {
             const username = document.getElementById('newUsername').value.trim();
-            const password = document.getElementById('newPassword').value.trim();
             const role = document.getElementById('newRole').value;
             
             const selectedGroups = [];
@@ -426,14 +466,11 @@
                 selectedGroups.push(parseInt(cb.value));
             });
             
-            console.log('📝 گروه‌های انتخاب شده:', selectedGroups);
-            
-            if (!username || !password) {
-                alert('❌ نام کاربری و رمز عبور الزامی است');
+            if (!username) {
+                alert('❌ نام کاربری الزامی است');
                 return;
             }
             
-            // اگه کاربر ادمینه و می‌خواد نقش غیر از user بده، جلوشو می‌گیریم
             if (currentUser.role === 'admin' && role !== 'user') {
                 alert('❌ شما فقط می‌توانید کاربر عادی بسازید');
                 return;
@@ -448,27 +485,65 @@
                     },
                     body: JSON.stringify({ 
                         username, 
-                        password, 
                         role, 
                         groups: selectedGroups 
                     })
                 });
                 
                 const data = await res.json();
-                console.log('📨 پاسخ سرور:', data);
                 
                 if (res.ok) {
-                    alert('✅ ' + data.message);
+                    // نمایش رمز موقت
+                    document.getElementById('tempPasswordDisplay').textContent = data.tempPassword;
+                    document.getElementById('tempExpiryDisplay').textContent = 
+                        `⏰ انقضا: ${new Date(data.expiresAt).toLocaleString('fa-IR')}`;
+                    document.getElementById('tempPasswordModal').classList.add('show');
+                    
                     closeAddUserModal();
-                    loadUsers(); // رفرش لیست کاربران
+                    loadUsers();
                 } else {
                     alert('❌ ' + (data.error || 'خطا در ساخت کاربر'));
                 }
             } catch (err) {
-                console.error('❌ خطا در fetch:', err);
+                console.error('❌ خطا:', err);
                 alert('❌ خطا در ارتباط با سرور');
             }
         }
+
+        // ================ رمز موقت ================
+
+        async function generateTempPassword(userId, username) {
+            if (!confirm(`آیا برای کاربر "${username}" رمز موقت جدید صادر شود؟`)) return;
+            
+            try {
+                const res = await fetch(`/api/users/${userId}/temp-password`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('chatToken')}`
+                    }
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    document.getElementById('tempPasswordDisplay').textContent = data.tempPassword;
+                    document.getElementById('tempExpiryDisplay').textContent = 
+                        `⏰ انقضا: ${new Date(data.expiresAt).toLocaleString('fa-IR')}`;
+                    document.getElementById('tempPasswordModal').classList.add('show');
+                } else {
+                    alert('❌ ' + (data.error || 'خطا در صدور رمز موقت'));
+                }
+            } catch (err) {
+                console.error(err);
+                alert('❌ خطا در ارتباط با سرور');
+            }
+        }
+
+        function closeTempModal() {
+            document.getElementById('tempPasswordModal').classList.remove('show');
+        }
+
+        // ================ حذف کاربر ================
 
         async function deleteUser(userId) {
             if (!confirm('آیا از حذف این کاربر اطمینان دارید؟')) return;
@@ -476,9 +551,7 @@
             try {
                 const res = await fetch(`/api/users/${userId}`, {
                     method: 'DELETE',
-                    headers: { 
-                        'Authorization': `Bearer ${localStorage.getItem('chatToken')}` 
-                    }
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('chatToken')}` }
                 });
                 
                 if (res.ok) {
@@ -489,7 +562,7 @@
                     alert('❌ ' + (data.error || 'خطا در حذف کاربر'));
                 }
             } catch (err) {
-                console.error('❌ خطا در deleteUser:', err);
+                console.error('❌ خطا:', err);
                 alert('❌ خطا در ارتباط با سرور');
             }
         }

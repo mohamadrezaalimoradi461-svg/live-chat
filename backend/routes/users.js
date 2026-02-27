@@ -25,19 +25,20 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// ================ ساخت کاربر جدید ================
+// ================ ساخت کاربر جدید (بدون رمز - با رمز موقت) ================
 router.post('/', authenticateToken, async (req, res) => {
   if (req.user.role !== 'super_admin' && req.user.role !== 'admin') {
     return res.status(403).json({ error: 'دسترسی غیرمجاز' });
   }
   
-  const { username, password, role, groups } = req.body;
+  const { username, role, groups } = req.body;
   
-  if (!username || !password) {
-    return res.status(400).json({ error: 'نام کاربری و رمز عبور الزامی است' });
+  if (!username) {
+    return res.status(400).json({ error: 'نام کاربری الزامی است' });
   }
   
   try {
+    // چک کردن تکراری نبودن نام کاربری
     const existing = await query('SELECT id FROM users WHERE username = ?', [username]);
     if (existing.length > 0) {
       return res.status(400).json({ error: 'این نام کاربری قبلاً ثبت شده است' });
@@ -49,15 +50,15 @@ router.post('/', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'ادمین فقط می‌تواند کاربر عادی بسازد' });
     }
     
-    const hashedPassword = await hashPassword(password);
-    
+    // درج کاربر جدید (بدون رمز)
     const result = await query(
-      'INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)',
-      [username, hashedPassword, finalRole]
+      'INSERT INTO users (username, role) VALUES (?, ?)',
+      [username, finalRole]
     );
     
     const userId = result.insertId;
     
+    // اضافه کردن به گروه‌ها
     if (groups && groups.length > 0) {
       for (const groupId of groups) {
         await query(
@@ -67,9 +68,22 @@ router.post('/', authenticateToken, async (req, res) => {
       }
     }
     
+    // تولید رمز موقت
+    const tempPassword = Math.floor(100000 + Math.random() * 900000).toString();
+    const hashedTemp = await hashPassword(tempPassword);
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 1);
+    
+    await query(
+      'UPDATE users SET temp_password_hash = ?, temp_password_expires_at = ?, must_change_password = true WHERE id = ?',
+      [hashedTemp, expiresAt, userId]
+    );
+    
     res.json({ 
       success: true, 
       message: '✅ کاربر با موفقیت ساخته شد',
+      tempPassword,
+      expiresAt,
       user: { id: userId, username, role: finalRole }
     });
     
@@ -86,18 +100,22 @@ router.post('/:userId/temp-password', authenticateToken, async (req, res) => {
   }
   
   try {
-    const targetUser = await query('SELECT role FROM users WHERE id = ?', [req.params.userId]);
+    // چک کردن وجود کاربر
+    const targetUser = await query('SELECT id, role FROM users WHERE id = ?', [req.params.userId]);
     
     if (targetUser.length === 0) {
       return res.status(404).json({ error: 'کاربر یافت نشد' });
     }
     
+    // اگه کاربر فعلی ادمینه، فقط می‌تونه برای کاربران عادی رمز موقت بده
     if (req.user.role === 'admin' && targetUser[0].role !== 'user') {
       return res.status(403).json({ error: 'ادمین فقط می‌تواند برای کاربران عادی رمز موقت صادر کند' });
     }
     
+    // تولید رمز ۶ رقمی
     const tempPassword = Math.floor(100000 + Math.random() * 900000).toString();
     
+    // ذخیره در دیتابیس
     const { expiresAt } = await userModel.setTempPassword(req.params.userId, tempPassword);
     
     res.json({
